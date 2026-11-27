@@ -18,3 +18,10 @@ moved {
 terraform state mv aws_s3_bucket.app_logs module.logs_bucket.aws_s3_bucket.this
 ```
 Prefer `moved` blocks because they are version-controlled, peer-reviewed in PRs, and automatically applied across dev/staging/prod pipelines.
+
+## Full Solution Module Reference
+- `solution/modules/s3_bucket/main.tf` — Production-safe module resource implementation
+- `solution/modules/s3_bucket/variables.tf` — Module input variables
+- `solution/modules/s3_bucket/outputs.tf` — Module outputs
+- `solution/modules/s3_bucket/versions.tf` — Terraform & AWS provider version constraints
+- `solution/main.tf`, `solution/variables.tf`, `solution/outputs.tf` — Root module wiring the full solution

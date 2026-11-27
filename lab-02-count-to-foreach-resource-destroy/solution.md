@@ -22,3 +22,10 @@ moved {
 1. Run `terraform plan`.
 2. Confirm Terraform reports `moved` actions with **`0 to add, 0 to change, 0 to destroy`**.
 3. After all environments apply cleanly, you may remove the `moved` blocks in a subsequent PR.
+
+## Full Solution Module Reference
+- `solution/modules/sqs/main.tf` — Production-safe module resource implementation
+- `solution/modules/sqs/variables.tf` — Module input variables
+- `solution/modules/sqs/outputs.tf` — Module outputs
+- `solution/modules/sqs/versions.tf` — Terraform & AWS provider version constraints
+- `solution/main.tf`, `solution/variables.tf`, `solution/outputs.tf` — Root module wiring the full solution

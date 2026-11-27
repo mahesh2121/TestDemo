@@ -39,3 +39,10 @@ After applying the `solution/` pattern:
 1. Run `terraform plan`.
 2. Confirm `0 to add, 0 to change, 0 to destroy` for existing v1 workloads.
 3. New workloads omit `identifier_override` and automatically get the v2 naming convention.
+
+## Full Solution Module Reference
+- `solution/modules/rds_v2/main.tf` — Production-safe module resource implementation
+- `solution/modules/rds_v2/variables.tf` — Module input variables
+- `solution/modules/rds_v2/outputs.tf` — Module outputs
+- `solution/modules/rds_v2/versions.tf` — Terraform & AWS provider version constraints
+- `solution/main.tf`, `solution/variables.tf`, `solution/outputs.tf` — Root module wiring the full solution
