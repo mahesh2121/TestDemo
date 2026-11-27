@@ -1,0 +1,4 @@
+variable "dr_region" {
+  type    = string
+  default = "us-west-2"
+}
