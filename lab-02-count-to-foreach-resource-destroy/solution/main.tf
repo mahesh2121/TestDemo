@@ -13,6 +13,6 @@ provider "aws" {
 }
 
 module "queues" {
-  source      = "./modules/sqs"
+  source      = "./modules/sqs_v2_foreach"
   queue_names = var.queue_names
 }
