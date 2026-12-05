@@ -1,2 +1,2 @@
-# Example variable values for running terraform plan
 aws_region = "us-east-1"
+iam_users  = ["alice", "charlie"]

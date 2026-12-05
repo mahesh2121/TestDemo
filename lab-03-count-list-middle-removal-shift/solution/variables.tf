@@ -4,6 +4,6 @@ variable "aws_region" {
 }
 
 variable "iam_users" {
-  type    = set(string)
+  type    = list(string)
   default = ["alice", "charlie"]
 }

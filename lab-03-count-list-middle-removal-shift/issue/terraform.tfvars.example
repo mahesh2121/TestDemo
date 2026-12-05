@@ -1,2 +1,6 @@
-# Example variable values for running terraform plan
+# Step 1: Apply with all 3 users
 aws_region = "us-east-1"
+iam_users  = ["alice", "bob", "charlie"]
+
+# Step 2: Comment out above and uncomment below to reproduce index shift on "charlie"
+# iam_users = ["alice", "charlie"]

@@ -1,6 +1,6 @@
 # SOLUTION: for_each keys each IAM user by stable username.
 resource "aws_iam_user" "this" {
-  for_each = var.users
+  for_each = toset(var.users)
   name     = each.key
 }
 

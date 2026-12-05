@@ -13,6 +13,6 @@ provider "aws" {
 }
 
 module "iam_users" {
-  source = "./modules/iam_users"
+  source = "./modules/iam_users_foreach"
   users  = var.iam_users
 }
