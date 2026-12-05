@@ -1,5 +1,5 @@
-# Version A (v1.0.0) naming convention: "sg-${var.env}-${var.suffix}"
+# Version A (v1.0.0) naming convention: "${var.env}-app-${var.suffix}-sg"
 resource "aws_security_group" "this" {
-  name        = "sg-${var.env}-${var.suffix}"
+  name        = "${var.env}-app-${var.suffix}-sg"
   description = "Application security group"
 }

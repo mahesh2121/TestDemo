@@ -4,11 +4,11 @@
 Platform teams frequently publish internal Terraform modules (e.g., `terraform-aws-sg`, `terraform-aws-s3`, `terraform-aws-iam`).
 In **Version A (`sg_v1`)**, the Security Group module constructed the AWS resource name using:
 ```hcl
-"sg-${var.env}-${var.suffix}" # e.g., "sg-prod-001"
+"${var.env}-app-${var.suffix}-sg" # e.g., "prod-app-001-sg"
 ```
 In **Version B (`sg_v2`)**, the platform team standardized naming conventions to include the application name:
 ```hcl
-"sg-${var.env}-${var.app_name}-${var.suffix}" # e.g., "sg-prod-orders-001"
+"${var.env}-${var.app_name}-${var.suffix}-sg" # e.g., "prod-orders-001-sg"
 ```
 Because `aws_security_group.name` is **immutable (ForceNew)** in AWS, upgrading the module from `sg_v1` to `sg_v2` forces Terraform to **DESTROY and RECREATE** the Security Group!
 
@@ -17,14 +17,14 @@ Because `aws_security_group.name` is **immutable (ForceNew)** in AWS, upgrading 
 - **Broken cross-SG references** if other Security Groups reference the old SG ID.
 
 ## How to Reproduce (See `issue/`)
-1. First apply with `source = "./modules/sg_v1"` in `issue/main.tf` (creates `sg-prod-001`).
+1. First apply with `source = "./modules/sg_v1"` in `issue/main.tf` (creates `prod-app-001-sg`).
 2. Switch to `source = "./modules/sg_v2"` and pass `app_name = var.app_name`.
 3. Run `terraform plan -var-file="terraform.tfvars.example"`:
 ```text
 # module.app_sg.aws_security_group.this must be replaced
 -/+ resource "aws_security_group" "this" {
       ~ id   = "sg-0123456789abcdef0" -> (known after apply)
-      ~ name = "sg-prod-001" -> "sg-prod-orders-001" # forces replacement
+      ~ name = "prod-app-001-sg" -> "prod-orders-001-sg" # forces replacement
     }
 
 Plan: 1 to add, 0 to change, 1 to destroy.

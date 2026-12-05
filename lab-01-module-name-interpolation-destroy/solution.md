@@ -5,7 +5,7 @@ Changing a string interpolation formula on a **ForceNew** AWS attribute (`aws_se
 
 ## Why a `moved` Block Does NOT Solve This
 `moved` blocks only rename a resource's **Terraform state address** (e.g., `aws_security_group.old` -> `module.app_sg.aws_security_group.this`).
-Here, the state address (`module.app_sg.aws_security_group.this`) did **not** change — the physical AWS `name` attribute changed from `"sg-prod-001"` to `"sg-prod-orders-001"`. AWS does not allow renaming an existing Security Group, so Terraform still plans a destroy + recreate even if a `moved` block is added.
+Here, the state address (`module.app_sg.aws_security_group.this`) did **not** change — the physical AWS `name` attribute changed from `"prod-app-001-sg"` to `"prod-orders-001-sg"`. AWS does not allow renaming an existing Security Group, so Terraform still plans a destroy + recreate even if a `moved` block is added.
 
 ## Production-Safe Solutions
 
@@ -15,12 +15,12 @@ Introduce an optional `name_override` variable in `sg_v2`:
 locals {
   sg_name = coalesce(
     var.name_override,
-    "sg-${var.env}-${var.app_name}-${var.suffix}"
+    "${var.env}-${var.app_name}-${var.suffix}-sg"
   )
 }
 ```
-- **Existing v1 workloads** pass `name_override = "sg-prod-001"` -> **`0 to add, 0 to change, 0 to destroy`**.
-- **New workloads** omit `name_override` and automatically receive `"sg-prod-payments-001"`.
+- **Existing v1 workloads** pass `name_override = "prod-app-001-sg"` -> **`0 to add, 0 to change, 0 to destroy`**.
+- **New workloads** omit `name_override` and automatically receive `"prod-payments-001-sg"`.
 
 ### Option 2: Zero-Downtime Replacement (If You Must Rename in AWS)
 Add `lifecycle { create_before_destroy = true }` to `aws_security_group.this` (also included in `solution/modules/sg_v2/main.tf`). Terraform will create the new SG first, re-attach workloads to it, and only then delete the old SG — avoiding `DependencyViolation` deadlocks.

@@ -1,7 +1,7 @@
 locals {
   sg_name = coalesce(
     var.name_override,
-    "sg-${var.env}-${var.app_name}-${var.suffix}"
+    "${var.env}-${var.app_name}-${var.suffix}-sg"
   )
 }
 

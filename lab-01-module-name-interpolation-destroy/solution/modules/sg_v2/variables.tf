@@ -13,5 +13,5 @@ variable "suffix" {
 variable "name_override" {
   type        = string
   default     = null
-  description = "Optional override to preserve legacy v1 naming (e.g. sg-prod-001) during module upgrades."
+  description = "Optional override to preserve legacy v1 naming (e.g. prod-app-001-sg) during module upgrades."
 }

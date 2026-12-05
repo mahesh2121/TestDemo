@@ -19,7 +19,7 @@ module "app_sg" {
   env           = var.env
   app_name      = var.app_name
   suffix        = var.suffix
-  name_override = "sg-${var.env}-${var.suffix}" # Preserves "sg-prod-001" -> 0 destroys
+  name_override = "${var.env}-app-${var.suffix}-sg" # Preserves "prod-app-001-sg" -> 0 destroys
 }
 
 # Brand-new workload omits name_override and gets the new v2 naming standard
