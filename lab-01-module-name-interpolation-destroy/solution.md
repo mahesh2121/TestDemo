@@ -1,48 +1,33 @@
 # Solution: Preventing Resource Destruction on Module Naming Changes
 
 ## Root Cause
-Hardcoding a new string interpolation formula into a **ForceNew** resource attribute (`identifier`, `name`, `bucket`) in a newer module version breaks backward compatibility for every existing consumer.
+Changing a string interpolation formula on a **ForceNew** AWS attribute (`aws_security_group.name`, `aws_s3_bucket.bucket`, `aws_iam_role.name`) in a newer module version forces Terraform to destroy and recreate the resource.
+
+## Why a `moved` Block Does NOT Solve This
+`moved` blocks only rename a resource's **Terraform state address** (e.g., `aws_security_group.old` -> `module.app_sg.aws_security_group.this`).
+Here, the state address (`module.app_sg.aws_security_group.this`) did **not** change — the physical AWS `name` attribute changed from `"sg-prod-001"` to `"sg-prod-orders-001"`. AWS does not allow renaming an existing Security Group, so Terraform still plans a destroy + recreate even if a `moved` block is added.
 
 ## Production-Safe Solutions
 
-### 1. Backward-Compatible Module Design (Recommended — Implemented in `solution/`)
-In Module v2, introduce an optional `name_override` (or `legacy_naming = true`) input variable so existing workloads keep their original AWS resource name while **new** workloads adopt the v2 naming standard:
-
+### Option 1: Backward-Compatible `name_override` in Module v2 (Recommended — Implemented in `solution/`)
+Introduce an optional `name_override` variable in `sg_v2`:
 ```hcl
 locals {
-  db_identifier = coalesce(
-    var.identifier_override,
-    "${var.org}-${var.app_name}-${var.env}-rds"
+  sg_name = coalesce(
+    var.name_override,
+    "sg-${var.env}-${var.app_name}-${var.suffix}"
   )
 }
 ```
-Existing consumers upgrading from v1 -> v2 pass:
-```hcl
-identifier_override = "prod-orders-db"
-```
-Result: **`No changes. Your infrastructure matches the configuration.`**
+- **Existing v1 workloads** pass `name_override = "sg-prod-001"` -> **`0 to add, 0 to change, 0 to destroy`**.
+- **New workloads** omit `name_override` and automatically receive `"sg-prod-payments-001"`.
 
-### 2. Add `lifecycle { prevent_destroy = true }` on Stateful Resources
-Always protect stateful resources (RDS, S3, KMS, DynamoDB) inside modules so a naming refactor fails fast at plan time instead of deleting production data:
-```hcl
-lifecycle {
-  prevent_destroy = true
-}
-```
-
-### 3. If You Must Rename a Resource in Production
-- **Stateless resources (SG, Target Group, IAM Role):** Use `name_prefix` + `lifecycle { create_before_destroy = true }`.
-- **Stateful resources (RDS):** Take a manual snapshot, create the new v2 RDS instance from the snapshot (blue/green), cut over application DNS/endpoints, then decommission the old instance. Never let Terraform perform an in-place ForceNew replacement on a production database.
-
-## Verification
-After applying the `solution/` pattern:
-1. Run `terraform plan`.
-2. Confirm `0 to add, 0 to change, 0 to destroy` for existing v1 workloads.
-3. New workloads omit `identifier_override` and automatically get the v2 naming convention.
+### Option 2: Zero-Downtime Replacement (If You Must Rename in AWS)
+Add `lifecycle { create_before_destroy = true }` to `aws_security_group.this` (also included in `solution/modules/sg_v2/main.tf`). Terraform will create the new SG first, re-attach workloads to it, and only then delete the old SG — avoiding `DependencyViolation` deadlocks.
 
 ## Full Solution Module Reference
-- `solution/modules/rds_v2/main.tf` — Production-safe module resource implementation
-- `solution/modules/rds_v2/variables.tf` — Module input variables
-- `solution/modules/rds_v2/outputs.tf` — Module outputs
-- `solution/modules/rds_v2/versions.tf` — Terraform & AWS provider version constraints
-- `solution/main.tf`, `solution/variables.tf`, `solution/outputs.tf` — Root module wiring the full solution
+- `solution/modules/sg_v2/main.tf` — Production-safe v2 Security Group module with `name_override` + `create_before_destroy`
+- `solution/modules/sg_v2/variables.tf` — Module input variables including optional `name_override`
+- `solution/modules/sg_v2/outputs.tf` — Module outputs (`security_group_id`, `security_group_name`)
+- `solution/modules/sg_v2/versions.tf` — Terraform & AWS provider version constraints
+- `solution/main.tf`, `solution/variables.tf`, `solution/outputs.tf` — Root module wiring both upgraded v1 and brand-new v2 workloads

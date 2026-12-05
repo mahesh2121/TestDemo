@@ -12,15 +12,14 @@ provider "aws" {
   region = var.aws_region
 }
 
-# ISSUE: Upgrading from ./modules/rds_v1 to ./modules/rds_v2 changes the
-# interpolated `identifier` from "prod-orders-db" to "acme-orders-prod-rds",
-# forcing Terraform to DESTROY and RECREATE the production RDS database!
-module "orders_db" {
-  # Originally: source = "./modules/rds_v1"
-  source = "./modules/rds_v2"
+# Step 1: Apply with source = "./modules/sg_v1" (creates "sg-prod-001")
+# Step 2: Switch to source = "./modules/sg_v2" -> Terraform plans DESTROY & RECREATE
+#         because aws_security_group.name is ForceNew!
+module "app_sg" {
+  # Originally: source = "./modules/sg_v1"
+  source = "./modules/sg_v2"
 
-  org         = var.org
-  env         = var.env
-  app_name    = var.app_name
-  db_password = var.db_password
+  env      = var.env
+  app_name = var.app_name
+  suffix   = var.suffix
 }

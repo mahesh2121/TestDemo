@@ -12,7 +12,7 @@ Each lab folder contains:
 
 | Lab | Directory | Production Issue | Key Solution |
 | --- | --- | --- | --- |
-| 01 | [`lab-01-module-name-interpolation-destroy`](./lab-01-module-name-interpolation-destroy) | Module v1 -> v2 name interpolation change destroys RDS/resources | `identifier_override` backward compatibility + `prevent_destroy` |
+| 01 | [`lab-01-module-name-interpolation-destroy`](./lab-01-module-name-interpolation-destroy) | Module v1 (`sg-prod-001`) -> v2 (`sg-prod-orders-001`) name interpolation forces Security Group destroy/recreate | `name_override` backward compatibility + `create_before_destroy` |
 | 02 | [`lab-02-count-to-foreach-resource-destroy`](./lab-02-count-to-foreach-resource-destroy) | Refactoring module `count` -> `for_each` destroys all resources | Declarative `moved` blocks (`[0]` -> `["key"]`) |
 | 03 | [`lab-03-count-list-middle-removal-shift`](./lab-03-count-list-middle-removal-shift) | Removing middle list item in `count` module shifts & destroys healthy resources | Migrate to `for_each` with stable keys + `moved` blocks |
 | 04 | [`lab-04-module-refactoring-state-move`](./lab-04-module-refactoring-state-move) | Moving root resources into a child module destroys production infra | Root `moved` block into `module.<name>.<resource>` |

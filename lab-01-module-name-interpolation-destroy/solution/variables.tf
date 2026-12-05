@@ -8,17 +8,12 @@ variable "env" {
   default = "prod"
 }
 
-variable "org" {
-  type    = string
-  default = "acme"
-}
-
 variable "app_name" {
   type    = string
   default = "orders"
 }
 
-variable "db_password" {
-  type      = string
-  sensitive = true
+variable "suffix" {
+  type    = string
+  default = "001"
 }

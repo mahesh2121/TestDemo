@@ -1,34 +1,36 @@
 # Lab 01: Module Upgrade (Version A -> Version B) Name Interpolation Causes Resource Destroy
 
 ## Real-World Production Scenario
-Platform teams frequently publish internal Terraform modules (e.g., `terraform-aws-rds`, `terraform-aws-s3`, `terraform-aws-sg`).
-In **Version A (v1.0.0)**, the module constructed resource names using:
+Platform teams frequently publish internal Terraform modules (e.g., `terraform-aws-sg`, `terraform-aws-s3`, `terraform-aws-iam`).
+In **Version A (`sg_v1`)**, the Security Group module constructed the AWS resource name using:
 ```hcl
-"${var.environment}-${var.service_name}-db"
+"sg-${var.env}-${var.suffix}" # e.g., "sg-prod-001"
 ```
-In **Version B (v2.0.0)**, the platform team "standardized" naming conventions across the company to:
+In **Version B (`sg_v2`)**, the platform team standardized naming conventions to include the application name:
 ```hcl
-"${var.org}-${var.service_name}-${var.environment}-rds"
+"sg-${var.env}-${var.app_name}-${var.suffix}" # e.g., "sg-prod-orders-001"
 ```
-When application teams upgrade the module from `v1` to `v2`, Terraform sees a change in `identifier` (for RDS), `bucket` (for S3), or `name` (for Security Group / IAM Role). Because these attributes are **ForceNew** in AWS, `terraform plan` schedules **destroy and recreate** of production stateful resources!
+Because `aws_security_group.name` is **immutable (ForceNew)** in AWS, upgrading the module from `sg_v1` to `sg_v2` forces Terraform to **DESTROY and RECREATE** the Security Group!
 
 ## Impact in Production
-- **Data loss** if an RDS database or S3 bucket is destroyed and recreated.
-- **Downtime** if a Security Group or IAM Role is replaced while attached to running workloads.
-- **Failed apply** (`DependencyViolation` or `BucketNotEmpty`) leaving state partially applied.
+- **Downtime** or **`DependencyViolation` apply failure** if the Security Group is attached to running EC2, ALB, ECS, or RDS resources.
+- **Broken cross-SG references** if other Security Groups reference the old SG ID.
 
 ## How to Reproduce (See `issue/`)
-1. `issue/modules/rds_v1/` represents Version A (`${var.env}-${var.app_name}-db`).
-2. `issue/modules/rds_v2/` represents Version B (`${var.org}-${var.app_name}-${var.env}-rds`).
-3. Switching `source = "./modules/rds_v1"` to `source = "./modules/rds_v2"` in `issue/main.tf` produces:
+1. First apply with `source = "./modules/sg_v1"` in `issue/main.tf` (creates `sg-prod-001`).
+2. Switch to `source = "./modules/sg_v2"` and pass `app_name = var.app_name`.
+3. Run `terraform plan -var-file="terraform.tfvars.example"`:
 ```text
-# module.orders_db.aws_db_instance.this must be replaced
--/+ resource "aws_db_instance" "this" {
-      ~ identifier = "prod-orders-db" -> "acme-orders-prod-rds" # forces replacement
+# module.app_sg.aws_security_group.this must be replaced
+-/+ resource "aws_security_group" "this" {
+      ~ id   = "sg-0123456789abcdef0" -> (known after apply)
+      ~ name = "sg-prod-001" -> "sg-prod-orders-001" # forces replacement
     }
+
+Plan: 1 to add, 0 to change, 1 to destroy.
 ```
 
 ## Files in This Lab
-- `issue/` — Demonstrates the breaking v1 -> v2 module upgrade.
-- `solution/` — Production-safe v2 module with backward-compatible naming override + `lifecycle` safeguards.
-- `solution.md` — Step-by-step remediation and module authoring best practices.
+- `issue/` — Demonstrates the breaking `sg_v1` -> `sg_v2` module upgrade that triggers `1 to add, 1 to destroy`.
+- `solution/` — Production-safe `sg_v2` module with backward-compatible `name_override` + `create_before_destroy` lifecycle safeguard.
+- `solution.md` — Root cause, why `moved` blocks do NOT fix this, and production-safe remediation.

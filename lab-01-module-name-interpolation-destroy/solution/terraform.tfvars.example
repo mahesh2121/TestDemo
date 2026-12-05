@@ -1,3 +1,5 @@
 # Example variable values for running terraform plan
 aws_region = "us-east-1"
-db_password = "ChangeMe-Prod-123!"
+env        = "prod"
+app_name   = "orders"
+suffix     = "001"
